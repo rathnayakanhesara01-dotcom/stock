@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Management - Pahana Edu Billing System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .search-container {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .customer-card {
+            transition: transform 0.2s;
+        }
+        .customer-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .account-number {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #0066cc;
+        }
+        .units-badge {
+            background: linear-gradient(45deg, #28a745, #20c997);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/dashboard">
+                <i class="fas fa-graduation-cap me-2"></i>Pahana Edu Billing
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/dashboard">Dashboard</a>
+                <a class="nav-link active" href="/customers">Customers</a>
+                <a class="nav-link" href="/items">Items</a>
+                <a class="nav-link" href="/bills">Bills</a>
+                <a class="nav-link" href="/reports">Reports</a>
+                <a class="nav-link" href="/help">
+                    <i class="fas fa-question-circle me-1"></i>Help
+                </a>
+                <a class="nav-link" href="/auth/logout">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Page Header -->
+        <div class="row mb-4">
+            <div class="col">
+                <h2><i class="fas fa-users me-2"></i>Customer Management</h2>
+                <p class="text-muted">Manage customer information and accounts</p>
+            </div>
+            <div class="col-auto">
+                <a href="/help/customers" class="btn btn-outline-info me-2" title="Customer Management Help">
+                    <i class="fas fa-question-circle me-1"></i>Help
+                </a>
+                <a href="/customers/add" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>Add New Customer
+                </a>
+            </div>
+        </div>
+
+        <!-- Alert Messages -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Search Section -->
+        <div class="search-container">
+            <form method="get" action="/customers" class="row g-3">
+                <div class="col-md-8">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" class="form-control" name="search" 
+                               th:value="${search}" placeholder="Search by name or account number...">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select" name="size">
+                        <option value="10" th:selected="${size == 10}">10 per page</option>
+                        <option value="25" th:selected="${size == 25}">25 per page</option>
+                        <option value="50" th:selected="${size == 50}">50 per page</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-search me-1"></i>Search
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Results Summary -->
+        <div class="row mb-3">
+            <div class="col">
+                <p class="text-muted mb-0">
+                    <span th:if="${search}">
+                        Search results for "<strong th:text="${search}"></strong>" - 
+                    </span>
+                    Showing <strong th:text="${customers.numberOfElements}"></strong> of 
+                    <strong th:text="${totalElements}"></strong> customers
+                </p>
+            </div>
+            <div class="col-auto" th:if="${search}">
+                <a href="/customers" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-times me-1"></i>Clear Search
+                </a>
+            </div>
+        </div>
+
+        <!-- Customer List -->
+        <div class="row" th:if="${customers.hasContent()}">
+            <div class="col-lg-6 mb-4" th:each="customer : ${customers.content}">
+                <div class="card customer-card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h5 class="card-title mb-0" th:text="${customer.name}"></h5>
+                            <span class="badge units-badge text-white" 
+                                  th:text="${customer.unitsConsumed} + ' units'"></span>
+                        </div>
+                        
+                        <p class="account-number mb-2" th:text="${customer.accountNumber}"></p>
+                        
+                        <div class="mb-3">
+                            <small class="text-muted d-block">
+                                <i class="fas fa-map-marker-alt me-1"></i>
+                                <span th:text="${customer.address}"></span>
+                            </small>
+                            <small class="text-muted d-block">
+                                <i class="fas fa-phone me-1"></i>
+                                <span th:text="${customer.phone}"></span>
+                            </small>
+                            <small class="text-muted d-block">
+                                <i class="fas fa-calendar me-1"></i>
+                                Created: <span th:text="${#temporals.format(customer.createdAt, 'MMM dd, yyyy')}"></span>
+                            </small>
+                        </div>
+                        
+                        <div class="btn-group w-100" role="group">
+                            <a th:href="@{/customers/view/{id}(id=${customer.customerId})}" 
+                               class="btn btn-outline-info btn-sm">
+                                <i class="fas fa-eye me-1"></i>View
+                            </a>
+                            <a th:href="@{/customers/edit/{id}(id=${customer.customerId})}" 
+                               class="btn btn-outline-warning btn-sm">
+                                <i class="fas fa-edit me-1"></i>Edit
+                            </a>
+                            <button type="button" class="btn btn-outline-danger btn-sm" 
+                                    data-bs-toggle="modal" 
+                                    th:data-bs-target="'#deleteModal' + ${customer.customerId}">
+                                <i class="fas fa-trash me-1"></i>Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Delete Confirmation Modal -->
+                <div class="modal fade" th:id="'deleteModal' + ${customer.customerId}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Confirm Delete</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p>Are you sure you want to delete customer <strong th:text="${customer.name}"></strong>?</p>
+                                <p class="text-muted small">Account: <span th:text="${customer.accountNumber}"></span></p>
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    This action cannot be undone. The customer will be permanently deleted.
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <form th:action="@{/customers/delete/{id}(id=${customer.customerId})}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-danger">
+                                        <i class="fas fa-trash me-1"></i>Delete Customer
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- No Results -->
+        <div th:if="${!customers.hasContent()}" class="text-center py-5">
+            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted">No customers found</h4>
+            <p class="text-muted" th:if="${search}">
+                No customers match your search criteria. Try a different search term.
+            </p>
+            <p class="text-muted" th:unless="${search}">
+                Get started by adding your first customer.
+            </p>
+            <a href="/customers/add" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Add First Customer
+            </a>
+        </div>
+
+        <!-- Pagination -->
+        <nav th:if="${customers.hasContent() and totalPages > 1}" class="mt-4">
+            <ul class="pagination justify-content-center">
+                <!-- Previous Page -->
+                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                    <a class="page-link" 
+                       th:href="@{/customers(page=${currentPage - 1}, size=${size}, search=${search})}">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                </li>
+
+                <!-- Page Numbers -->
+                <li th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}" 
+                    class="page-item" 
+                    th:classappend="${pageNum == currentPage} ? 'active'">
+                    <a class="page-link" 
+                       th:href="@{/customers(page=${pageNum}, size=${size}, search=${search})}"
+                       th:text="${pageNum + 1}"></a>
+                </li>
+
+                <!-- Next Page -->
+                <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
+                    <a class="page-link" 
+                       th:href="@{/customers(page=${currentPage + 1}, size=${size}, search=${search})}">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+
+        // Search form enhancements
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.querySelector('input[name="search"]');
+            if (searchInput) {
+                searchInput.focus();
+            }
+        });
+    </script>
+</body>
+</html>

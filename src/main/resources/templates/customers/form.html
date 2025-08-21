@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${action == 'add'} ? 'Add Customer' : 'Edit Customer'">Customer Form - Pahana Edu Billing System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .form-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+        .form-header {
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .required-field::after {
+            content: " *";
+            color: #dc3545;
+        }
+        .form-control:focus {
+            border-color: #0066cc;
+            box-shadow: 0 0 0 0.2rem rgba(0, 102, 204, 0.25);
+        }
+        .character-count {
+            font-size: 0.875rem;
+            color: #6c757d;
+        }
+        .phone-format-help {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/dashboard">
+                <i class="fas fa-graduation-cap me-2"></i>Pahana Edu Billing
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/dashboard">Dashboard</a>
+                <a class="nav-link active" href="/customers">Customers</a>
+                <a class="nav-link" href="/items">Items</a>
+                <a class="nav-link" href="/bills">Bills</a>
+                <a class="nav-link" href="/reports">Reports</a>
+                <a class="nav-link" href="/auth/logout">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="form-container">
+                    <!-- Form Header -->
+                    <div class="form-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h2 th:if="${action == 'add'}">
+                                    <i class="fas fa-user-plus me-2 text-primary"></i>Add New Customer
+                                </h2>
+                                <h2 th:if="${action == 'edit'}">
+                                    <i class="fas fa-user-edit me-2 text-warning"></i>Edit Customer
+                                </h2>
+                                <p class="text-muted mb-0" th:if="${action == 'add'}">
+                                    Create a new customer account with auto-generated account number
+                                </p>
+                                <p class="text-muted mb-0" th:if="${action == 'edit'}">
+                                    Update customer information
+                                    <span th:if="${customer.accountNumber}" class="fw-bold">
+                                        (Account: <span th:text="${customer.accountNumber}"></span>)
+                                    </span>
+                                </p>
+                            </div>
+                            <a href="/customers" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Back to List
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Alert Messages -->
+                    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                        <span th:text="${error}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+
+                    <!-- Customer Form -->
+                    <form th:action="${action == 'add'} ? @{/customers/add} : @{/customers/edit/{id}(id=${customer.customerId})}" 
+                          method="post" th:object="${customer}" novalidate>
+                        
+                        <div class="row">
+                            <!-- Customer Name -->
+                            <div class="col-md-6 mb-3">
+                                <label for="name" class="form-label required-field">Customer Name</label>
+                                <input type="text" class="form-control" id="name" th:field="*{name}" 
+                                       placeholder="Enter full name" maxlength="100" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+                                <div class="character-count">
+                                    <span id="nameCount">0</span>/100 characters
+                                </div>
+                            </div>
+
+                            <!-- Phone Number -->
+                            <div class="col-md-6 mb-3">
+                                <label for="phone" class="form-label required-field">Phone Number</label>
+                                <input type="tel" class="form-control" id="phone" th:field="*{phone}" 
+                                       placeholder="1234567890" maxlength="15" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+                                <div class="phone-format-help">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Format: 10-15 digits, may start with + (e.g., +1234567890)
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Address -->
+                        <div class="mb-3">
+                            <label for="address" class="form-label required-field">Address</label>
+                            <textarea class="form-control" id="address" th:field="*{address}" rows="3" 
+                                      placeholder="Enter complete address" maxlength="500" required></textarea>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></div>
+                            <div class="character-count">
+                                <span id="addressCount">0</span>/500 characters
+                            </div>
+                        </div>
+
+                        <!-- Units Consumed -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="unitsConsumed" class="form-label">Units Consumed</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="unitsConsumed" 
+                                           th:field="*{unitsConsumed}" step="0.01" min="0" 
+                                           placeholder="0.00">
+                                    <span class="input-group-text">units</span>
+                                </div>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('unitsConsumed')}" 
+                                     th:errors="*{unitsConsumed}"></div>
+                                <div class="form-text">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Leave empty or 0 for new customers
+                                </div>
+                            </div>
+
+                            <!-- Account Number (Display Only for Edit) -->
+                            <div class="col-md-6 mb-3" th:if="${action == 'edit' and customer.accountNumber != null and !customer.accountNumber.isEmpty()}">
+                                <label class="form-label">Account Number</label>
+                                <input type="text" class="form-control" th:value="${customer.accountNumber}" 
+                                       readonly style="background-color: #f8f9fa; font-family: 'Courier New', monospace;">
+                                <div class="form-text">
+                                    <i class="fas fa-lock me-1"></i>
+                                    Account number cannot be changed
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="row mt-4">
+                            <div class="col">
+                                <div class="d-flex justify-content-between">
+                                    <a href="/customers" class="btn btn-secondary">
+                                        <i class="fas fa-times me-2"></i>Cancel
+                                    </a>
+                                    <button type="submit" class="btn btn-primary" id="submitBtn">
+                                        <i th:class="${action == 'add'} ? 'fas fa-plus me-2' : 'fas fa-save me-2'"></i>
+                                        <span th:text="${action == 'add'} ? 'Create Customer' : 'Update Customer'"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Required Fields Note -->
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                <i class="fas fa-asterisk text-danger me-1" style="font-size: 0.6em;"></i>
+                                Required fields
+                            </small>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Character counters
+            const nameInput = document.getElementById('name');
+            const addressInput = document.getElementById('address');
+            const nameCount = document.getElementById('nameCount');
+            const addressCount = document.getElementById('addressCount');
+
+            function updateCharacterCount(input, counter) {
+                counter.textContent = input.value.length;
+                if (input.value.length > input.maxLength * 0.9) {
+                    counter.style.color = '#dc3545';
+                } else if (input.value.length > input.maxLength * 0.7) {
+                    counter.style.color = '#ffc107';
+                } else {
+                    counter.style.color = '#6c757d';
+                }
+            }
+
+            nameInput.addEventListener('input', () => updateCharacterCount(nameInput, nameCount));
+            addressInput.addEventListener('input', () => updateCharacterCount(addressInput, addressCount));
+
+            // Initialize character counts
+            updateCharacterCount(nameInput, nameCount);
+            updateCharacterCount(addressInput, addressCount);
+
+            // Phone number formatting
+            const phoneInput = document.getElementById('phone');
+            phoneInput.addEventListener('input', function() {
+                // Remove any non-digit characters except +
+                let value = this.value.replace(/[^\d+]/g, '');
+                
+                // Ensure + is only at the beginning
+                if (value.includes('+')) {
+                    const parts = value.split('+');
+                    value = '+' + parts.join('').replace(/\+/g, '');
+                }
+                
+                this.value = value;
+            });
+
+            // Form validation
+            const form = document.querySelector('form');
+            const submitBtn = document.getElementById('submitBtn');
+
+            form.addEventListener('submit', function(e) {
+                let isValid = true;
+                const inputs = form.querySelectorAll('input[required], textarea[required]');
+
+                inputs.forEach(input => {
+                    if (!input.value.trim()) {
+                        input.classList.add('is-invalid');
+                        isValid = false;
+                    } else {
+                        input.classList.remove('is-invalid');
+                        input.classList.add('is-valid');
+                    }
+                });
+
+                // Validate phone number format
+                const phoneValue = phoneInput.value.trim();
+                const phonePattern = /^[+]?[0-9]{10,15}$/;
+                if (phoneValue && !phonePattern.test(phoneValue)) {
+                    phoneInput.classList.add('is-invalid');
+                    isValid = false;
+                } else if (phoneValue) {
+                    phoneInput.classList.remove('is-invalid');
+                    phoneInput.classList.add('is-valid');
+                }
+
+                // Validate units consumed
+                const unitsInput = document.getElementById('unitsConsumed');
+                const unitsValue = parseFloat(unitsInput.value);
+                if (unitsInput.value && (isNaN(unitsValue) || unitsValue < 0)) {
+                    unitsInput.classList.add('is-invalid');
+                    isValid = false;
+                } else if (unitsInput.value) {
+                    unitsInput.classList.remove('is-invalid');
+                    unitsInput.classList.add('is-valid');
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                    const firstInvalid = form.querySelector('.is-invalid');
+                    if (firstInvalid) {
+                        firstInvalid.focus();
+                        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                } else {
+                    // Show loading state
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+                }
+            });
+
+            // Real-time validation
+            const inputs = form.querySelectorAll('input, textarea');
+            inputs.forEach(input => {
+                input.addEventListener('blur', function() {
+                    if (this.hasAttribute('required') && !this.value.trim()) {
+                        this.classList.add('is-invalid');
+                        this.classList.remove('is-valid');
+                    } else if (this.value.trim()) {
+                        this.classList.remove('is-invalid');
+                        this.classList.add('is-valid');
+                    }
+                });
+            });
+
+            // Focus on first input
+            nameInput.focus();
+
+            // Auto-dismiss alerts
+            setTimeout(function() {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                });
+            }, 5000);
+        });
+    </script>
+</body>
+</html>

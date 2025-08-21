@@ -1,0 +1,16 @@
+package com.pahanaedu.billing.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+
+@Controller
+public class ReportsController {
+
+    @GetMapping("/reports")
+    public String showReports(Model model) {
+        // Add attributes if needed
+        model.addAttribute("pageTitle", "Reports");
+        return "reports/index"; // Thymeleaf template at src/main/resources/templates/reports/index.html
+    }
+}

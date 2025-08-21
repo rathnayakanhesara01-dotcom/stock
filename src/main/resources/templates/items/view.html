@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Item Details: ' + ${item.name} + ' - Pahana Edu Billing System'">Item Details</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .item-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        .info-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        .stock-status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .stock-good {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .stock-low {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        .stock-out {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .price-display {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #28a745;
+            font-family: 'Courier New', monospace;
+        }
+        .stock-actions {
+            background: #e3f2fd;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .stat-box {
+            text-align: center;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/dashboard">
+                <i class="fas fa-graduation-cap me-2"></i>Pahana Edu Billing
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/dashboard">Dashboard</a>
+                <a class="nav-link" href="/customers">Customers</a>
+                <a class="nav-link active" href="/items">Items</a>
+                <a class="nav-link" href="/bills">Bills</a>
+                <a class="nav-link" href="/reports">Reports</a>
+                <a class="nav-link" href="/auth/logout">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="/items">Items</a></li>
+                <li class="breadcrumb-item active" th:text="${item.name}"></li>
+            </ol>
+        </nav>
+
+        <!-- Alert Messages -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Item Header -->
+        <div class="item-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2 class="mb-2">
+                        <i class="fas fa-box me-2"></i>
+                        <span th:text="${item.name}"></span>
+                    </h2>
+                    <p class="mb-0 opacity-75">Item ID: <span th:text="${item.itemId}"></span></p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <div class="price-display" th:text="${#numbers.formatCurrency(item.price)}"></div>
+                    <small class="opacity-75">per unit</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Left Column - Item Information -->
+            <div class="col-lg-8">
+                <!-- Stock Status -->
+                <div class="stock-status" 
+                     th:classappend="${item.stockQuantity == 0} ? 'stock-out' : (${isLowStock} ? 'stock-low' : 'stock-good')">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h5 class="mb-1">
+                                <i th:class="${item.stockQuantity == 0} ? 'fas fa-times-circle' : (${isLowStock} ? 'fas fa-exclamation-triangle' : 'fas fa-check-circle')"></i>
+                                <span th:if="${item.stockQuantity == 0}">Out of Stock</span>
+                                <span th:if="${item.stockQuantity > 0 and isLowStock}">Low Stock Alert</span>
+                                <span th:if="${item.stockQuantity > 0 and !isLowStock}">Stock Available</span>
+                            </h5>
+                            <p class="mb-0">
+                                <span th:if="${item.stockQuantity == 0}">This item is currently out of stock and unavailable for billing.</span>
+                                <span th:if="${item.stockQuantity > 0 and isLowStock}">Stock level is below the threshold. Consider restocking soon.</span>
+                                <span th:if="${item.stockQuantity > 0 and !isLowStock}">Stock level is healthy and available for billing.</span>
+                            </p>
+                        </div>
+                        <div class="col-auto">
+                            <div class="stat-value" th:text="${item.stockQuantity}"></div>
+                            <small>units available</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item Details -->
+                <div class="info-card">
+                    <h5 class="mb-3"><i class="fas fa-info-circle me-2"></i>Item Information</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <strong>Item Name:</strong><br>
+                            <span th:text="${item.name}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Price per Unit:</strong><br>
+                            <span th:text="${#numbers.formatCurrency(item.price)}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Current Stock:</strong><br>
+                            <span th:text="${item.stockQuantity}"></span> units
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Low Stock Threshold:</strong><br>
+                            <span th:text="${item.lowStockThreshold}"></span> units
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Total Value:</strong><br>
+                            <span th:text="${#numbers.formatCurrency(item.price * item.stockQuantity)}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Created Date:</strong><br>
+                            <span th:text="${#temporals.format(item.createdAt, 'MMM dd, yyyy HH:mm')}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3" th:if="${item.updatedAt}">
+                            <strong>Last Updated:</strong><br>
+                            <span th:text="${#temporals.format(item.updatedAt, 'MMM dd, yyyy HH:mm')}"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex gap-2 mb-4">
+                    <a th:href="@{/items/edit/{id}(id=${item.itemId})}" class="btn btn-warning">
+                        <i class="fas fa-edit me-2"></i>Edit Item
+                    </a>
+                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                        <i class="fas fa-trash me-2"></i>Delete Item
+                    </button>
+                    <a href="/items" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Items
+                    </a>
+                </div>
+            </div>
+
+            <!-- Right Column - Stock Management -->
+            <div class="col-lg-4">
+                <!-- Stock Statistics -->
+                <div class="row mb-4">
+                    <div class="col-6">
+                        <div class="stat-box">
+                            <div class="stat-value" th:text="${item.stockQuantity}"></div>
+                            <small class="text-muted">Current Stock</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-box">
+                            <div class="stat-value" th:text="${item.lowStockThreshold}"></div>
+                            <small class="text-muted">Threshold</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stock Management Actions -->
+                <div class="stock-actions">
+                    <h6 class="mb-3"><i class="fas fa-cogs me-2"></i>Stock Management</h6>
+                    
+                    <!-- Increase Stock Form -->
+                    <form th:action="@{/items/update-stock/{id}(id=${item.itemId})}" method="post" class="mb-3">
+                        <input type="hidden" name="operation" value="increase">
+                        <div class="input-group">
+                            <input type="number" class="form-control" name="stockQuantity" 
+                                   placeholder="Quantity to add" min="1" required>
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-plus me-1"></i>Add Stock
+                            </button>
+                        </div>
+                        <small class="form-text text-muted">Add stock when restocking inventory</small>
+                    </form>
+
+                    <!-- Decrease Stock Form -->
+                    <form th:action="@{/items/update-stock/{id}(id=${item.itemId})}" method="post" th:if="${item.stockQuantity > 0}">
+                        <input type="hidden" name="operation" value="decrease">
+                        <div class="input-group">
+                            <input type="number" class="form-control" name="stockQuantity" 
+                                   placeholder="Quantity to remove" min="1" th:max="${item.stockQuantity}" required>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-minus me-1"></i>Remove Stock
+                            </button>
+                        </div>
+                        <small class="form-text text-muted">Remove stock for adjustments or damage</small>
+                    </form>
+
+                    <div th:if="${item.stockQuantity == 0}" class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Cannot remove stock - item is out of stock
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a href="/items/reports" class="btn btn-outline-info btn-sm">
+                                <i class="fas fa-chart-bar me-2"></i>View Inventory Reports
+                            </a>
+                            <a href="/items?sortBy=stock" class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-sort-amount-down me-2"></i>View Low Stock Items
+                            </a>
+                            <a href="/bills/add" class="btn btn-outline-primary btn-sm" th:if="${item.stockQuantity > 0}">
+                                <i class="fas fa-file-invoice me-2"></i>Create Bill with Item
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div class="modal fade" id="deleteModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Confirm Delete</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Are you sure you want to delete item <strong th:text="${item.name}"></strong>?</p>
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Warning:</strong> This action cannot be undone. The item will be permanently deleted 
+                            if it hasn't been used in any bills.
+                        </div>
+                        <div class="row">
+                            <div class="col-6">
+                                <strong>Price:</strong> <span th:text="${#numbers.formatCurrency(item.price)}"></span>
+                            </div>
+                            <div class="col-6">
+                                <strong>Stock:</strong> <span th:text="${item.stockQuantity}"></span> units
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <form th:action="@{/items/delete/{id}(id=${item.itemId})}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash me-1"></i>Delete Item
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Auto-dismiss alerts after 5 seconds
+            setTimeout(function() {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    if (alert.classList.contains('alert-dismissible')) {
+                        const bsAlert = new bootstrap.Alert(alert);
+                        bsAlert.close();
+                    }
+                });
+            }, 5000);
+
+            // Stock management form validation
+            const stockForms = document.querySelectorAll('form[action*="update-stock"]');
+            stockForms.forEach(form => {
+                form.addEventListener('submit', function(e) {
+                    const input = this.querySelector('input[name="stockQuantity"]');
+                    const value = parseInt(input.value);
+                    
+                    if (!value || value <= 0) {
+                        e.preventDefault();
+                        alert('Please enter a valid quantity greater than 0');
+                        input.focus();
+                        return;
+                    }
+
+                    // Additional validation for decrease operation
+                    if (this.querySelector('input[name="operation"]').value === 'decrease') {
+                        const maxStock = parseInt(input.getAttribute('max'));
+                        if (value > maxStock) {
+                            e.preventDefault();
+                            alert(`Cannot remove ${value} units. Only ${maxStock} units available.`);
+                            input.focus();
+                            return;
+                        }
+                    }
+
+                    // Confirmation for large stock changes
+                    if (value > 100) {
+                        const operation = this.querySelector('input[name="operation"]').value;
+                        const action = operation === 'increase' ? 'add' : 'remove';
+                        if (!confirm(`Are you sure you want to ${action} ${value} units?`)) {
+                            e.preventDefault();
+                        }
+                    }
+                });
+            });
+
+            // Number input validation
+            const numberInputs = document.querySelectorAll('input[type="number"]');
+            numberInputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    if (this.value < 0) {
+                        this.value = 0;
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

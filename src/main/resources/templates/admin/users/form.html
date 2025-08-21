@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${isEdit ? 'Edit User' : 'Add New User'} + ' - Pahana Edu Billing System'">User Form - Pahana Edu Billing System</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        .form-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            border-radius: 1rem;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+        
+        .form-floating .form-control:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+        
+        .btn-group-custom .btn {
+            min-width: 120px;
+        }
+        
+        .password-toggle {
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/admin/dashboard">
+                <i class="fas fa-graduation-cap me-2"></i>
+                Pahana Edu Billing - Admin
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <div class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-shield me-1"></i>
+                        <span th:text="${currentUser?.username} ?: 'Admin'">Admin</span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><span class="dropdown-item-text">Administrator</span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="/admin/dashboard"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a></li>
+                        <li><a class="dropdown-item" href="/admin/users"><i class="fas fa-users me-2"></i>User Management</a></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="d-inline">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <button type="submit" class="dropdown-item">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="form-container">
+            <!-- Header -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="d-flex align-items-center">
+                        <a href="/admin/users" class="btn btn-outline-secondary me-3">
+                            <i class="fas fa-arrow-left"></i>
+                        </a>
+                        <div>
+                            <h1 th:text="${isEdit ? 'Edit User' : 'Add New User'}">User Form</h1>
+                            <p class="text-muted mb-0" th:text="${isEdit ? 'Update user information and permissions' : 'Create a new system user'}">Form description</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Card -->
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0">
+                        <i th:class="${isEdit ? 'fas fa-user-edit' : 'fas fa-user-plus'}" class="me-2"></i>
+                        <span th:text="${isEdit ? 'User Information' : 'New User Details'}">User Form</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Alerts -->
+                    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                        <span th:text="${error}">Error message</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+
+                    <!-- Form -->
+                    <form th:action="${isEdit ? '/admin/users/' + user.userId : '/admin/users'}" 
+                          method="post" 
+                          th:object="${user}" 
+                          novalidate>
+                        
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                        
+                        <!-- Username Field -->
+                        <div class="form-floating mb-3">
+                            <input type="text" 
+                                   class="form-control" 
+                                   th:class="${#fields.hasErrors('username')} ? 'form-control is-invalid' : 'form-control'"
+                                   id="username" 
+                                   th:field="*{username}" 
+                                   placeholder="Username"
+                                   required
+                                   minlength="3"
+                                   maxlength="50"
+                                   pattern="[a-zA-Z0-9_]+"
+                                   title="Username can only contain letters, numbers, and underscores">
+                            <label for="username">
+                                <i class="fas fa-user me-2"></i>Username
+                            </label>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">
+                                Username error
+                            </div>
+                            <div class="form-text">Username must be 3-50 characters long and contain only letters, numbers, and underscores.</div>
+                        </div>
+
+                        <!-- Password Field -->
+                        <div class="form-floating mb-3 position-relative">
+                            <input type="password" 
+                                   class="form-control" 
+                                   id="password" 
+                                   name="password" 
+                                   placeholder="Password"
+                                   th:required="${!isEdit}"
+                                   minlength="8"
+                                   maxlength="100">
+                            <label for="password">
+                                <i class="fas fa-lock me-2"></i>
+                                <span th:text="${isEdit ? 'New Password (leave blank to keep current)' : 'Password'}">Password</span>
+                            </label>
+                            <span class="position-absolute top-50 end-0 translate-middle-y me-3 password-toggle" 
+                                  onclick="togglePassword('password')">
+                                <i class="fas fa-eye" id="password-eye"></i>
+                            </span>
+                            <div class="form-text" th:unless="${isEdit}">Password must be at least 8 characters long.</div>
+                            <div class="form-text" th:if="${isEdit}">Leave blank to keep the current password.</div>
+                        </div>
+
+                        <!-- Confirm Password Field (only for new users) -->
+                        <div class="form-floating mb-3 position-relative" th:unless="${isEdit}">
+                            <input type="password" 
+                                   class="form-control" 
+                                   id="confirmPassword" 
+                                   name="confirmPassword" 
+                                   placeholder="Confirm Password"
+                                   required
+                                   minlength="8"
+                                   maxlength="100">
+                            <label for="confirmPassword">
+                                <i class="fas fa-lock me-2"></i>Confirm Password
+                            </label>
+                            <span class="position-absolute top-50 end-0 translate-middle-y me-3 password-toggle" 
+                                  onclick="togglePassword('confirmPassword')">
+                                <i class="fas fa-eye" id="confirmPassword-eye"></i>
+                            </span>
+                            <div class="invalid-feedback" id="password-mismatch" style="display: none;">
+                                Passwords do not match.
+                            </div>
+                        </div>
+
+                        <!-- Role Field -->
+                        <div class="form-floating mb-4">
+                            <select class="form-select" 
+                                    th:class="${#fields.hasErrors('role')} ? 'form-select is-invalid' : 'form-select'"
+                                    id="role" 
+                                    th:field="*{role}" 
+                                    required>
+                                <option value="">Select a role...</option>
+                                <option th:each="roleOption : ${userRoles}" 
+                                        th:value="${roleOption}" 
+                                        th:text="${roleOption.displayName}"
+                                        th:selected="${user.role == roleOption}">
+                                    Role
+                                </option>
+                            </select>
+                            <label for="role">
+                                <i class="fas fa-user-tag me-2"></i>User Role
+                            </label>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('role')}" th:errors="*{role}">
+                                Role error
+                            </div>
+                            <div class="form-text">
+                                <strong>Admin:</strong> Full system access | 
+                                <strong>Manager:</strong> Reports and oversight | 
+                                <strong>Clerk:</strong> Basic operations
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end btn-group-custom">
+                            <a href="/admin/users" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i th:class="${isEdit ? 'fas fa-save' : 'fas fa-plus'}" class="me-2"></i>
+                                <span th:text="${isEdit ? 'Update User' : 'Create User'}">Submit</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Password visibility toggle
+        function togglePassword(fieldId) {
+            const field = document.getElementById(fieldId);
+            const eye = document.getElementById(fieldId + '-eye');
+            
+            if (field.type === 'password') {
+                field.type = 'text';
+                eye.classList.remove('fa-eye');
+                eye.classList.add('fa-eye-slash');
+            } else {
+                field.type = 'password';
+                eye.classList.remove('fa-eye-slash');
+                eye.classList.add('fa-eye');
+            }
+        }
+
+        // Form validation
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.querySelector('form');
+            const passwordField = document.getElementById('password');
+            const confirmPasswordField = document.getElementById('confirmPassword');
+            const passwordMismatch = document.getElementById('password-mismatch');
+
+            // Auto-hide alerts
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                setTimeout(function() {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                }, 5000);
+            });
+
+            // Password confirmation validation (only for new users)
+            if (confirmPasswordField) {
+                function validatePasswordMatch() {
+                    if (passwordField.value !== confirmPasswordField.value) {
+                        confirmPasswordField.setCustomValidity('Passwords do not match');
+                        passwordMismatch.style.display = 'block';
+                        confirmPasswordField.classList.add('is-invalid');
+                    } else {
+                        confirmPasswordField.setCustomValidity('');
+                        passwordMismatch.style.display = 'none';
+                        confirmPasswordField.classList.remove('is-invalid');
+                    }
+                }
+
+                passwordField.addEventListener('input', validatePasswordMatch);
+                confirmPasswordField.addEventListener('input', validatePasswordMatch);
+            }
+
+            // Form submission validation
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            });
+
+            // Username validation
+            const usernameField = document.getElementById('username');
+            usernameField.addEventListener('input', function() {
+                const value = this.value;
+                const pattern = /^[a-zA-Z0-9_]+$/;
+                
+                if (value && !pattern.test(value)) {
+                    this.setCustomValidity('Username can only contain letters, numbers, and underscores');
+                } else {
+                    this.setCustomValidity('');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
